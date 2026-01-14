@@ -443,6 +443,7 @@ export type CompleteCartesianChartLayout = {
     showXAxis?: boolean | undefined;
     showYAxis?: boolean | undefined;
     stack?: boolean | string | undefined; // Support both old boolean and new StackType string for backward compatibility
+    showTotalInTooltip?: boolean | undefined; // Show total in tooltip when hovering over multiple series (not on individual segments)
 };
 
 export type CartesianChartLayout = Partial<CompleteCartesianChartLayout>;

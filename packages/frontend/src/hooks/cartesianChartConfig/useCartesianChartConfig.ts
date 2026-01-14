@@ -631,6 +631,13 @@ const useCartesianChartConfig = ({
         [dirtyLayout?.yField, pivotKeys],
     );
 
+    const setShowTotalInTooltip = useCallback((show: boolean) => {
+        setDirtyLayout((prev) => ({
+            ...prev,
+            showTotalInTooltip: show,
+        }));
+    }, []);
+
     useEffect(() => {
         // If the xField is a table calculation and its type is a number, do not stack
         // This is computed on first load and also when the table calculation is updated in edit mode
@@ -1077,6 +1084,7 @@ const useCartesianChartConfig = ({
         setXAxisName,
         setYAxisName,
         setStacking,
+        setShowTotalInTooltip,
         isStacked,
         addSingleSeries,
         updateSingleSeries,

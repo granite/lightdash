@@ -827,6 +827,7 @@ export class CartesianChartDataModel {
                         return undefined;
                     },
                     xAxisReference,
+                    undefined, // itemsMap not available in SQL Runner context
                 ),
             };
         } else if (xAxisType === VizIndexType.TIME && xAxisReference) {

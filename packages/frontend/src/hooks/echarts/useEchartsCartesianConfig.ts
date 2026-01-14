@@ -2691,6 +2691,8 @@ const useEchartsCartesianConfig = (
                 pivotValuesColumnsMap,
                 parameters,
                 rows: dataToRender,
+                showTotalInTooltip:
+                    validCartesianConfig?.layout?.showTotalInTooltip,
             }),
         };
     }, [
@@ -2698,6 +2700,7 @@ const useEchartsCartesianConfig = (
         validCartesianConfig?.layout.flipAxes,
         validCartesianConfig?.layout?.stack,
         validCartesianConfig?.layout?.xField,
+        validCartesianConfig?.layout?.showTotalInTooltip,
         tooltipConfig,
         pivotValuesColumnsMap,
         originalValues,
