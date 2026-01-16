@@ -296,6 +296,92 @@ const getValueIdxFromEncode = (
     return undefined;
 };
 
+/**
+ * Calculate the sum total from tooltip parameters
+ * Uses the same value extraction logic as individual tooltip rows
+ */
+const calculateTotalFromParams = (
+    params: TooltipFormatterParams[],
+    series: EChartsSeries[] | undefined,
+    ctx: TooltipCtx,
+    flipAxes: boolean | undefined,
+): number => {
+    let total = 0;
+    params.forEach((param) => {
+        const seriesOption =
+            typeof param.seriesIndex === 'number'
+                ? series?.[param.seriesIndex]
+                : undefined;
+        const effectiveEncode = param.encode ?? seriesOption?.encode;
+        const yRefField = seriesOption?.encode?.yRef?.field;
+
+        // Determine the dimension/field to extract value from
+        const dim =
+            yRefField ?? (param?.dimensionNames?.[1] as string | undefined);
+
+        // Get the value index
+        const valueIdx = getValueIdxFromEncode(
+            effectiveEncode,
+            ctx,
+            !!flipAxes,
+        );
+
+        // Extract the raw value using the same logic as individual rows
+        const rawVal = getRawVal(param, dim, valueIdx, ctx);
+        const value = unwrapValue(rawVal);
+
+        const numValue = toNumber(value);
+        if (!Number.isNaN(numValue)) {
+            total += numValue;
+        }
+    });
+    return total;
+};
+
+/**
+ * Format the total value and create the total row HTML
+ */
+const formatTotalRow = (
+    total: number,
+    params: TooltipFormatterParams[],
+    series: EChartsSeries[] | undefined,
+    itemsMap: ItemsMap | undefined,
+    pivotValuesColumnsMap: Record<string, PivotValuesColumn> | undefined,
+    parameters: ParametersValuesMap | undefined,
+): string => {
+    let formattedTotal = String(total);
+    const firstSeriesOption =
+        typeof params[0].seriesIndex === 'number'
+            ? series?.[params[0].seriesIndex]
+            : undefined;
+    const firstParam = params[0];
+    const yRefField = firstSeriesOption?.encode?.yRef?.field;
+
+    // Use the same logic as individual rows to determine format key
+    const formatKey =
+        yRefField ??
+        firstSeriesOption?.pivotReference?.field ??
+        (firstParam?.dimensionNames?.[1] as string | undefined) ??
+        '';
+
+    if (formatKey && itemsMap) {
+        formattedTotal = getFormattedValue(
+            total,
+            formatKey,
+            itemsMap,
+            undefined,
+            pivotValuesColumnsMap,
+            parameters,
+        );
+    }
+
+    return `${getTooltipDivider()}${formatCartesianTooltipRow(
+        formatColorIndicator('#8c8c8c'),
+        'Total',
+        formatTooltipValue(formattedTotal),
+    )}`;
+};
+
 export const isLineSeriesOption = (obj: unknown): obj is LineSeriesOption =>
     typeof obj === 'object' && obj !== null && 'showSymbol' in obj;
 
@@ -392,7 +478,41 @@ export function createStack100TooltipFormatter(
 
         const divider = getTooltipDivider();
 
-        return `${formatTooltipHeader(header)}${divider}${rowsHtml}`;
+        // Calculate and add total (only when showing multiple series)
+        let totalRow = '';
+        if (params.length > 1) {
+            // Get the raw x-axis value to look up original values
+            const firstValueObject =
+                params[0].data ||
+                (typeof params[0].value === 'object' &&
+                !Array.isArray(params[0].value)
+                    ? params[0].value
+                    : undefined);
+            const rawXValue =
+                firstValueObject && typeof firstValueObject === 'object'
+                    ? String(firstValueObject[xAxisField] ?? '')
+                    : '';
+
+            // Sum up the original values
+            let total = 0;
+            if (rawXValue) {
+                const valuesForX = originalValues?.get(rawXValue);
+                if (valuesForX) {
+                    valuesForX.forEach((value) => {
+                        total += value;
+                    });
+                }
+            }
+
+            const totalCountStr = total.toLocaleString();
+            totalRow = `${getTooltipDivider()}${formatCartesianTooltipRow(
+                formatColorIndicator('#8c8c8c'),
+                'Total',
+                formatTooltipValue(`100% (${totalCountStr})`),
+            )}`;
+        }
+
+        return `${formatTooltipHeader(header)}${divider}${rowsHtml}${totalRow}`;
     };
 }
 
@@ -978,13 +1098,51 @@ export const buildCartesianTooltipFormatter =
                     pivotValuesColumnsMap,
                     parameters,
                 );
+                // Calculate and add total (only when showing multiple series)
+                let totalRow = '';
+                if (params.length > 1) {
+                    const total = calculateTotalFromParams(
+                        params,
+                        series,
+                        ctx,
+                        flipAxes,
+                    );
+                    totalRow = formatTotalRow(
+                        total,
+                        params,
+                        series,
+                        itemsMap,
+                        pivotValuesColumnsMap,
+                        parameters,
+                    );
+                }
+
                 return `${formatTooltipHeader(
                     headerText,
-                )}${divider}${tooltipHtml}${rowsHtml}`;
+                )}${divider}${tooltipHtml}${rowsHtml}${totalRow}`;
             }
+        }
+
+        // Calculate and add total (only when showing multiple series)
+        let totalRow = '';
+        if (params.length > 1) {
+            const total = calculateTotalFromParams(
+                params,
+                series,
+                ctx,
+                flipAxes,
+            );
+            totalRow = formatTotalRow(
+                total,
+                params,
+                series,
+                itemsMap,
+                pivotValuesColumnsMap,
+                parameters,
+            );
         }
 
         return `${formatTooltipHeader(
             header,
-        )}${divider}${tooltipHtml}${rowsHtml}`;
+        )}${divider}${tooltipHtml}${rowsHtml}${totalRow}`;
     };

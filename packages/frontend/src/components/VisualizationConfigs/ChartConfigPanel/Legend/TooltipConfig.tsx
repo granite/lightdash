@@ -154,11 +154,16 @@ export const TooltipConfig: FC<Props> = ({ fields }) => {
     );
 
     if (!monacoOptions) return null; // we should not load monaco before options are set with the overflowWidgetsDomNode
+    if (!isCartesianChart) return null; // TypeScript type guard - parent already ensures this, but needed for type narrowing
+
     return (
         <Config>
             <Config.Section>
                 <Group spacing="xs" align="center">
-                    <Config.Heading>Custom Tooltip</Config.Heading>
+                    <Config.Heading>Tooltip</Config.Heading>
+                </Group>
+                <Group spacing="xs" align="center">
+                    <Config.Label>Custom</Config.Label>
                     <Switch checked={show} onChange={() => setShow(!show)} />
                     <Tooltip
                         withinPortal={true}
