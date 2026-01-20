@@ -69,14 +69,9 @@ const convertFilterOperatorToDbt = (filter: MetricFilterRule): string[] => {
             if (isDateFilterRule(filter)) {
                 const settings = filter.settings as DateFilterSettings;
                 const unitOfTime = settings.unitOfTime || UnitOfTime.days;
+                const completed = settings.completed ? ' completed' : '';
 
-                if (settings.completed) {
-                    throw new NotImplementedError(
-                        'Custom metric completed filter is not supported on dbt',
-                    );
-                }
-
-                return [`${operator} ${firstValue} ${unitOfTime}`];
+                return [`${operator} ${firstValue}${completed} ${unitOfTime}`];
             }
             throw new NotImplementedError(
                 `No function implemented to convert date custom metric filter to dbt: ${operator}`,

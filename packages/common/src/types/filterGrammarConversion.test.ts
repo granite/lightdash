@@ -1,5 +1,4 @@
 import { type DbtColumnLightdashMetric } from './dbt';
-import { NotImplementedError } from './errors';
 import { FilterOperator, UnitOfTime, type MetricFilterRule } from './filter';
 import { parseFilters } from './filterGrammar';
 import { convertMetricFilterToDbt } from './filterGrammarConversion';
@@ -190,7 +189,7 @@ describe('convertMetricFilterToDbt', () => {
         expect(convertMetricFilterToDbt(filters)).toEqual(expected);
     });
 
-    it('should throw error on convert IN_THE_NEXT and IN_THE_PAST with completed', () => {
+    it('should convert IN_THE_NEXT and IN_THE_PAST with completed', () => {
         const filters: MetricFilterRule[] = [
             {
                 target: { fieldRef: 'field1' },
@@ -202,11 +201,22 @@ describe('convertMetricFilterToDbt', () => {
                     completed: true,
                 },
             },
+            {
+                target: { fieldRef: 'field2' },
+                id: '2',
+                operator: FilterOperator.IN_THE_PAST,
+                values: ['3'],
+                settings: {
+                    unitOfTime: UnitOfTime.months,
+                    completed: true,
+                },
+            },
         ];
-
-        expect(() => convertMetricFilterToDbt(filters)).toThrow(
-            NotImplementedError,
-        );
+        const expected: DbtColumnLightdashMetric['filters'] = [
+            { field1: 'inTheNext 14 completed days' },
+            { field2: 'inThePast 3 completed months' },
+        ];
+        expect(convertMetricFilterToDbt(filters)).toEqual(expected);
     });
     it('should handle filters with undefined or empty values', () => {
         const filters: MetricFilterRule[] = [
