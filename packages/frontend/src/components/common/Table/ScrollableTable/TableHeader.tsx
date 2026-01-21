@@ -1,9 +1,10 @@
 import { Draggable } from '@hello-pangea/dnd';
 import { isCustomDimension, isDimension, isField } from '@lightdash/common';
-import { Tooltip, useMantineTheme } from '@mantine/core';
+import { HoverCard, useMantineTheme } from '@mantine/core';
 import { flexRender } from '@tanstack/react-table';
 import isEqual from 'lodash/isEqual';
 import React, { useEffect, type FC } from 'react';
+import { ItemDetailMarkdown } from '../../../Explorer/ExploreTree/TableTree/ItemDetailPreview';
 import {
     Th,
     ThActionsContainer,
@@ -118,33 +119,44 @@ const TableHeader: FC<TableHeaderProps> = ({
                                                         }),
                                                     }}
                                                 >
-                                                    <Tooltip
-                                                        withinPortal
-                                                        variant="xs"
+                                                    <HoverCard
                                                         openDelay={500}
-                                                        maw={400}
-                                                        multiline
-                                                        label={tooltipLabel}
-                                                        position="top"
+                                                        keepMounted={false}
+                                                        shadow="subtle"
+                                                        withinPortal
+                                                        withArrow
                                                         disabled={
                                                             !tooltipLabel ||
                                                             minimal ||
                                                             snapshot.isDropAnimating ||
                                                             snapshot.isDragging
                                                         }
+                                                        position="top"
+                                                        radius="md"
                                                     >
-                                                        <span>
-                                                            {header.isPlaceholder
-                                                                ? null
-                                                                : flexRender(
-                                                                      header
-                                                                          .column
-                                                                          .columnDef
-                                                                          .header,
-                                                                      header.getContext(),
-                                                                  )}
-                                                        </span>
-                                                    </Tooltip>
+                                                        <HoverCard.Target>
+                                                            <span>
+                                                                {header.isPlaceholder
+                                                                    ? null
+                                                                    : flexRender(
+                                                                          header
+                                                                              .column
+                                                                              .columnDef
+                                                                              .header,
+                                                                          header.getContext(),
+                                                                      )}
+                                                            </span>
+                                                        </HoverCard.Target>
+                                                        <HoverCard.Dropdown>
+                                                            {tooltipLabel && (
+                                                                <ItemDetailMarkdown
+                                                                    source={
+                                                                        tooltipLabel
+                                                                    }
+                                                                />
+                                                            )}
+                                                        </HoverCard.Dropdown>
+                                                    </HoverCard>
                                                 </ThLabelContainer>
 
                                                 {HeaderContextMenu &&
